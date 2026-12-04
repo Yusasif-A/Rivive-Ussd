@@ -1,0 +1,12 @@
+{
+  "name": "Pre-Commit Code Review",
+  "version": "1.0.0",
+  "description": "Review code quality before commits - demonstrates Kiro IDE hooks for Kiroween",
+  "when": {
+    "type": "promptSubmit"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "🎃 Quick code quality check: Are there any obvious bugs, security issues, or missing error handling in the recent changes? Keep it brief!"
+  }
+}

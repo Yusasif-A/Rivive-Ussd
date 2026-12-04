@@ -1,0 +1,13 @@
+{
+  "name": "Test Rivive on Save",
+  "version": "1.0.0",
+  "description": "Run tests when Rivive code changes - shows Kiro IDE automation",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["rivive_*.py", "*.py"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Check the saved Python file for syntax errors and confirm all imports are available. This is part of our Kiroween submission workflow."
+  }
+}

@@ -1,0 +1,19 @@
+🎃 Kiroween 2026: [Brief description]
+
+Built with Kiro IDE
+
+What changed:
+- [Describe changes]
+
+Why:
+- [Explain reasoning]
+
+Kiro features used:
+- [ ] Kiro Agents (AI-assisted development)
+- [ ] Kiro Hooks (automated workflows)
+- [ ] Kiro Steering (custom instructions)
+- [ ] Context management (#File references)
+
+---
+Rivive - Resurrect Dead Tech 💀➡️🎤
+Git commit to the darkness! 🌑

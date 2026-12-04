@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rivive · USSD is dead. Just talk.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
+<style>
+  :root {
+    --night: #0b0a10;
+    --night-2: #14121c;
+    --fog: #1d1a28;
+    --bone: #ece5d6;
+    --bone-dim: #a59f93;
+    --ember: #ff7a1a;
+    --ember-soft: rgba(255, 122, 26, 0.14);
+    --ghost: #9be7c4;
+    --stone: #2a2735;
+    --stone-edge: #3a3648;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #2a1a3a55, transparent 70%),
+      radial-gradient(900px 400px at 50% 110%, #ff7a1a14, transparent 70%),
+      var(--night);
+    color: var(--bone);
+    font: 15px/1.55 Inter, system-ui, sans-serif;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 32px 8px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-family: "IM Fell English", serif; font-size: 34px; letter-spacing: .5px; }
+  .brand span { color: var(--ember); }
+  .tag { color: var(--bone-dim); font-size: 14px; }
+  .tag code { font-family: "JetBrains Mono", monospace; color: var(--bone); text-decoration: line-through; text-decoration-color: var(--ember); }
+
+  main {
+    display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 28px;
+    padding: 16px 32px 24px; align-items: start;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  /* ---------- the call ---------- */
+  .call {
+    background: linear-gradient(180deg, var(--night-2), var(--fog));
+    border: 1px solid var(--stone-edge);
+    border-radius: 28px;
+    padding: 28px 24px 22px;
+    display: flex; flex-direction: column; gap: 18px;
+    box-shadow: 0 30px 80px -30px #000;
+  }
+  .orb-wrap { display: grid; place-items: center; padding: 8px 0 4px; }
+  .orb {
+    width: 132px; height: 132px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6 0, transparent 30%), radial-gradient(circle, #3b3550, #1a1724 70%);
+    border: 1px solid var(--stone-edge);
+    position: relative; transition: transform .25s ease;
+  }
+  .orb::after {
+    content: ""; position: absolute; inset: -14px; border-radius: 50%;
+    border: 2px solid transparent; transition: border-color .3s, box-shadow .3s;
+  }
+  .orb[data-state="listening"]::after { border-color: var(--ghost); box-shadow: 0 0 40px -6px var(--ghost); animation: breathe 2.4s ease-in-out infinite; }
+  .orb[data-state="thinking"]::after { border-color: #c8b6ff; border-style: dashed; animation: spin 2.2s linear infinite; }
+  .orb[data-state="speaking"]::after { border-color: var(--ember); box-shadow: 0 0 50px -4px var(--ember); }
+  .orb[data-state="speaking"] { transform: scale(calc(1 + var(--lvl, 0) * .18)); }
+  @keyframes breathe { 50% { opacity: .45; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { text-align: center; color: var(--bone-dim); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; min-height: 20px; }
+
+  .line-pill { display: flex; justify-content: center; gap: 8px; }
+  .line-pill span {
+    font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--stone-edge); color: var(--bone-dim);
+    transition: all .3s;
+  }
+  .line-pill span.on { color: var(--night); background: var(--bone); border-color: var(--bone); }
+
+  .transcript {
+    flex: 1; overflow-y: auto; max-height: 300px; min-height: 180px;
+    display: flex; flex-direction: column; gap: 10px; padding: 4px 2px;
+    scroll-behavior: smooth;
+  }
+  .msg { max-width: 88%; padding: 9px 13px; border-radius: 16px; font-size: 14px; }
+  .msg.agent { background: var(--stone); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.user { background: var(--ember-soft); border: 1px solid #ff7a1a40; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.sys { align-self: center; font-size: 12px; color: var(--bone-dim); background: none; padding: 2px; }
+  .tips { margin: 6px 0 4px; color: var(--bone-dim); text-align: center; font-size: 14px; }
+  .tips em { font-family: "IM Fell English", serif; font-size: 18px; color: var(--bone); display: block; margin-bottom: 6px; }
+  .empty { margin: auto; color: var(--bone-dim); text-align: center; font-size: 14px; max-width: 280px; }
+  .empty em { font-family: "IM Fell English", serif; font-size: 18px; color: var(--bone); display: block; margin-bottom: 6px; }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer; width: 100%;
+    font: 600 16px Inter, sans-serif; padding: 16px; border-radius: 16px;
+    background: var(--ember); color: #1a0d02; transition: transform .1s, filter .2s;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.98); }
+  .btn.hang { background: #3a1f24; color: #ffb4b4; border: 1px solid #6b2c35; }
+  .btn.watch { background: #2a3a44; color: #9be7c4; border: 1px solid #3a4a54; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .hint { font-size: 12px; color: var(--bone-dim); text-align: center; }
+
+  /* ---------- the graveyard ---------- */
+  .yard h2 { font-family: "IM Fell English", serif; font-weight: 400; font-size: 26px; margin: 4px 0 2px; }
+  .yard p.sub { color: var(--bone-dim); margin: 0 0 18px; max-width: 640px; }
+  .stones { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
+  .stone {
+    position: relative; padding: 26px 14px 16px; text-align: center;
+    background: linear-gradient(180deg, #34303f, var(--stone) 60%, #221f2b);
+    border: 1px solid var(--stone-edge);
+    border-radius: 80px 80px 10px 10px;
+    min-height: 158px; display: flex; flex-direction: column; gap: 6px; align-items: center;
+    box-shadow: inset 0 2px 0 #ffffff10, 0 16px 30px -18px #000;
+  }
+  .stone .rip { font-family: "IM Fell English", serif; letter-spacing: .3em; color: var(--bone-dim); font-size: 13px; }
+  .stone .code { font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--bone); word-break: break-all; }
+  .stone .label { font-family: "IM Fell English", serif; font-style: italic; color: var(--bone-dim); font-size: 14px; }
+  .stone .epitaph { font-size: 12px; color: var(--ghost); margin-top: auto; }
+  .stone.ghostly { opacity: .32; filter: grayscale(.4); }
+  .stone.fresh { animation: rise .9s cubic-bezier(.2,.8,.2,1); }
+  .stone.fresh::before {
+    content: ""; position: absolute; left: 10%; right: 10%; bottom: -8px; height: 10px; border-radius: 50%;
+    background: radial-gradient(ellipse, #6b4a2b, transparent 70%);
+  }
+  @keyframes rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .log { margin-top: 26px; }
+  .log h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--bone-dim); font-weight: 500; margin: 0 0 8px; }
+  .log ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .log li { font-size: 14px; padding: 8px 12px; border-left: 2px solid var(--ember); background: #ffffff06; border-radius: 0 8px 8px 0; }
+  .log li.human { border-color: #c8b6ff; }
+
+  footer { padding: 14px 32px 22px; color: var(--bone-dim); font-size: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
+  footer b { color: var(--bone); font-weight: 500; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Rivive<span>.</span></div>
+  <div class="tag">Your network, your light and your bank. Say what you need. No <code>*310#</code>, no <code>*737*1#</code>, no menus.</div>
+</header>
+
+<main>
+  <section class="call" aria-label="Call Rivive">
+    <div class="orb-wrap"><div class="orb" id="orb" data-state="idle"></div></div>
+    <div class="status" id="status">Ready when you are</div>
+    <div class="line-pill" id="lines">
+      <span data-line="telco">Phone line</span>
+      <span data-line="electricity">Electricity</span>
+      <span data-line="bank">Bank</span>
+    </div>
+    <div class="tips"><em>Try saying…</em>"I recharged two thousand Naira from my bank app and it never showed."<br>"Buy me the 2.5 gig weekly."<br>"Send ten thousand to my landlord."</div>
+    <button class="btn" id="callBtn">Call Rivive</button>
+    <button class="btn watch" id="watchBtn" style="margin-top: 8px;">Watch phone call</button>
+    <div class="hint" id="hint">Uses your microphone. English, Pidgin, or a mix of both.</div>
+  </section>
+
+  <section class="yard">
+    <h2>The USSD graveyard</h2>
+    <p class="sub">Each code below is one Rivive answered for you by voice. Dimmed stones haven't been laid to rest yet on this call.</p>
+    <div class="stones" id="stones"></div>
+    <div class="log">
+      <h3>What Rivive did on this call</h3>
+      <ul id="actions"><li style="border-color:var(--stone-edge);color:var(--bone-dim)">Nothing yet.</li></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span><b>Demo data.</b> Accounts, meters and balances are simulated; nothing real is charged.</span>
+  <span><b>Never asks</b> for a PIN, OTP, password or card number.</span>
+  <span>Built for Kiroween 2026 with Kiro · LiveKit · ElevenLabs</span>
+</footer>
+
+<script>
+const { Room, RoomEvent, Track } = LivekitClient;
+
+// The codes Rivive replaces. Stones start dim and rise when the agent does that job.
+const GRAVES = [
+  { code: "*310#", label: "Check balance" },
+  { code: "*312#", label: "Buy data" },
+  { code: "*311*PIN#", label: "Load recharge" },
+  { code: "*406#", label: "Internet settings" },
+  { code: "Vendor queue", label: "Prepaid token", alias: "Buy light" },
+  { code: "*737*6*1#", label: "Bank balance" },
+  { code: "*737*1*Amt*Acct#", label: "Transfer" },
+  { code: "*737*51*74#", label: "Block card" },
+];
+
+const $ = (id) => document.getElementById(id);
+const stonesEl = $("stones"), actionsEl = $("actions");
+let room = null, segments = {}, firstAction = true, isWatchMode = false, shownActions = 0;
+
+function drawStones() {
+  stonesEl.innerHTML = "";
+  for (const g of GRAVES) {
+    const d = document.createElement("div");
+    d.className = "stone ghostly";
+    d.dataset.label = g.label;
+    d.innerHTML = `<div class="rip">R · I · P</div>
+      <div class="code">${g.code}</div>
+      <div class="label">${g.alias ?? g.label}</div>
+      <div class="epitaph"></div>`;
+    stonesEl.appendChild(d);
+  }
+}
+drawStones();
+
+function bury(label) {
+  const s = [...stonesEl.children].find((x) => x.dataset.label === label);
+  if (!s || !s.classList.contains("ghostly")) return;
+  s.classList.remove("ghostly");
+  s.classList.add("fresh");
+  s.querySelector(".epitaph").textContent = "replaced by one sentence";
+  stonesEl.prepend(s);
+}
+
+function logAction(text, cls = "") {
+  if (firstAction) { actionsEl.innerHTML = ""; firstAction = false; }
+  const li = document.createElement("li");
+  li.textContent = text; li.className = cls;
+  actionsEl.appendChild(li);
+}
+
+// The page shows what Rivive DID (tombstones, action log), not a transcript.
+function bubble() {}
+
+function setState(s) {
+  $("orb").dataset.state = s;
+  $("status").textContent = { idle: "Ready when you are", connecting: "Connecting…", listening: "Listening", thinking: "Working on it", speaking: "Rivive is speaking", initializing: "Waking up…", ended: "Call ended", waiting: "Waiting for live call…" }[s] ?? s;
+}
+
+function setLine(line) {
+  for (const s of $("lines").children) s.classList.toggle("on", s.dataset.line === line);
+}
+
+async function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Watch mode: poll for live call
+async function startWatchMode() {
+  const watchBtn = $("watchBtn");
+  const callBtn = $("callBtn");
+  watchBtn.disabled = true;
+  callBtn.disabled = true;
+  setState("waiting");
+  isWatchMode = true;
+
+  let callInfo = null;
+
+  // Poll every 2 seconds until live call found
+  while (callInfo === null && isWatchMode) {
+    try {
+      const response = await fetch("/api/watch");
+      
+      if (response.ok) {
+        callInfo = await response.json();
+        break;
+      } else if (response.status === 404) {
+        await sleep(2000);
+        continue;
+      } else {
+        throw new Error(`Server error: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("Watch mode error:", error);
+      setState("idle");
+      $("status").textContent = "Could not connect: " + error.message;
+      watchBtn.disabled = false;
+      callBtn.disabled = false;
+      isWatchMode = false;
+      return;
+    }
+  }
+
+  if (!isWatchMode) return; // User cancelled
+
+  // Connect to room as viewer
+  room = new Room({ adaptiveStream: true, dynacast: true });
+
+  // Set up event listeners
+  setupWatchModeListeners(room);
+
+  // Connect with viewer token
+  await room.connect(callInfo.url, callInfo.token);
+
+  // Reconstruct state from participant attributes (late join support)
+  await reconstructStateFromParticipantAttributes(room);
+
+  // Update UI
+  watchBtn.disabled = false;
+  watchBtn.textContent = "Stop watching";
+  watchBtn.classList.add("hang");
+  watchBtn.onclick = stopWatchMode;
+  callBtn.disabled = true;
+  $("hint").textContent = "Viewing live call. No audio playback.";
+}
+
+function setupWatchModeListeners(room) {
+  // Track subscription (audio track, but NO playback to prevent feedback)
+  room.on(RoomEvent.TrackSubscribed, (track) => {
+    if (track.kind === Track.Kind.Audio) {
+      // DO NOT attach() - would cause playback and feedback loop
+      console.log("Audio track subscribed (no playback in watch mode)");
+    }
+  });
+
+  // Agent state changes
+  room.on(RoomEvent.ParticipantAttributesChanged, (changed, participant) => {
+    const agentState = participant.attributes?.["lk.agent.state"];
+    if (agentState) {
+      setState(agentState);
+    }
+    
+    // Sync rivive state changes
+    syncRiviveState(participant);
+  });
+
+  // Transcript display
+  room.registerTextStreamHandler("lk.transcription", async (reader, info) => {
+    const who = info.identity.startsWith("agent-") ? "agent" : "user";
+    const id = reader.info.attributes?.["lk.segment_id"] ?? reader.info.id;
+    let text = "";
+    for await (const chunk of reader) { text += chunk; bubble(id, who, text); }
+  });
+
+  // Rivive events
+  room.on(RoomEvent.DataReceived, (payload, participant, kind, topic) => {
+    if (topic !== "rivive") return;
+    const event = JSON.parse(new TextDecoder().decode(payload));
+    handleRiviveEvent(event);
+  });
+
+  // Active speakers (for orb animation)
+  room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+    const agent = speakers.find((p) => p.identity !== room.localParticipant.identity);
+    $("orb").style.setProperty("--lvl", agent ? Math.min(agent.audioLevel * 3, 1) : 0);
+  });
+
+  // Call end detection
+  room.on(RoomEvent.Disconnected, () => {
+    setState("ended");
+    enableWatchNextCallButton();
+  });
+}
+
+async function reconstructStateFromParticipantAttributes(room) {
+  // Find agent participant
+  const participants = Array.from(room.remoteParticipants.values());
+  const agentParticipant = participants.find(p => 
+    p.identity.startsWith("agent-") || 
+    p.attributes?.["lk.agent.state"] !== undefined
+  );
+
+  if (!agentParticipant) {
+    console.log("No agent participant found, waiting for join...");
+    return;
+  }
+
+  const attrs = agentParticipant.attributes;
+
+  // Reconstruct current line
+  if (attrs["rivive.line"]) {
+    try {
+      const currentLine = JSON.parse(attrs["rivive.line"]);
+      setLine(currentLine);
+    } catch (e) {
+      console.error("Failed to parse rivive.line:", e);
+    }
+  }
+
+  // Reconstruct action history and USSD graveyard
+  if (attrs["rivive.actions"]) {
+    try {
+      const actions = JSON.parse(attrs["rivive.actions"]);
+      
+      // Clear "Nothing yet" placeholder
+      if (firstAction && actions.length > 0) {
+        actionsEl.innerHTML = "";
+        firstAction = false;
+      }
+
+      // Add all historical actions
+      shownActions = actions.length;
+      for (const actionObj of actions) {
+        logAction(actionObj.action);
+        if (actionObj.label) {
+          bury(actionObj.label);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to parse rivive.actions:", e);
+    }
+  }
+}
+
+function syncRiviveState(participant) {
+  const attrs = participant.attributes;
+
+  // Sync current line
+  if (attrs["rivive.line"]) {
+    try {
+      const line = JSON.parse(attrs["rivive.line"]);
+      setLine(line);
+    } catch (e) {
+      console.error("Failed to sync line:", e);
+    }
+  }
+
+  // Sync action history (incremental update)
+  if (attrs["rivive.actions"]) {
+    try {
+      const actions = JSON.parse(attrs["rivive.actions"]);
+      // Only add actions not yet shown (tracked by index, not by DOM count,
+      // because human hand-offs also add rows to the log)
+      if (actions.length > shownActions) {
+        for (let i = shownActions; i < actions.length; i++) {
+          const actionObj = actions[i];
+          logAction(actionObj.action);
+          if (actionObj.label) {
+            bury(actionObj.label);
+          }
+        }
+        shownActions = actions.length;
+      }
+    } catch (e) {
+      console.error("Failed to sync actions:", e);
+    }
+  }
+}
+
+function handleRiviveEvent(event) {
+  switch (event.type) {
+    case "line":
+      setLine(event.line);
+      break;
+    case "action":
+      break; // in watch mode, actions arrive via the agent's attributes (syncRiviveState)
+    case "human":
+      logAction(`Handed to a person (ticket ${event.ticket}): ${event.reason}`, "human");
+      break;
+    case "end":
+      bubble("end-" + Date.now(), "sys", "Rivive ended the call.");
+      break;
+    default:
+      console.warn("Unknown rivive event type:", event.type);
+  }
+}
+
+async function stopWatchMode() {
+  isWatchMode = false;
+  if (room) await room.disconnect();
+  resetWatchButton();
+}
+
+function enableWatchNextCallButton() {
+  const watchBtn = $("watchBtn");
+  watchBtn.disabled = false;
+  watchBtn.textContent = "Watch next call";
+  watchBtn.classList.add("hang");
+  watchBtn.onclick = () => {
+    segments = {};
+    firstAction = true;
+    shownActions = 0;
+    actionsEl.innerHTML = '<li style="border-color:var(--stone-edge);color:var(--bone-dim)">Nothing yet.</li>';
+    drawStones();
+    startWatchMode();
+  };
+  $("callBtn").disabled = false;
+}
+
+function resetWatchButton() {
+  const watchBtn = $("watchBtn");
+  const callBtn = $("callBtn");
+  watchBtn.disabled = false;
+  watchBtn.textContent = "Watch phone call";
+  watchBtn.classList.remove("hang");
+  watchBtn.onclick = startWatchMode;
+  callBtn.disabled = false;
+  setState("idle");
+}
+
+
+async function start() {
+  const btn = $("callBtn");
+  const watchBtn = $("watchBtn");
+  btn.disabled = true;
+  watchBtn.disabled = true;
+  setState("connecting");
+  isWatchMode = false;
+  try {
+    const res = await fetch("/api/token", { method: "POST" });
+    if (!res.ok) throw new Error("token server said " + res.status);
+    const { url, token } = await res.json();
+
+    room = new Room({ adaptiveStream: true, dynacast: true });
+
+    room.on(RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind === Track.Kind.Audio) {
+        const el = track.attach(); el.id = "agent-audio"; document.body.appendChild(el);
+      }
+    });
+
+    room.on(RoomEvent.ParticipantAttributesChanged, (_changed, p) => {
+      const st = p.attributes?.["lk.agent.state"];
+      if (st) setState(st);
+    });
+
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const agent = speakers.find((p) => p.identity !== room.localParticipant.identity);
+      $("orb").style.setProperty("--lvl", agent ? Math.min(agent.audioLevel * 3, 1) : 0);
+    });
+
+    room.registerTextStreamHandler("lk.transcription", async (reader, info) => {
+      const who = info.identity.startsWith("agent-") ? "agent" : "user";
+      const id = reader.info.attributes?.["lk.segment_id"] ?? reader.info.id;
+      let text = "";
+      for await (const chunk of reader) { text += chunk; bubble(id, who, text); }
+    });
+
+    room.on(RoomEvent.DataReceived, (payload, _p, _k, topic) => {
+      if (topic !== "rivive") return;
+      const ev = JSON.parse(new TextDecoder().decode(payload));
+      if (ev.type === "line") setLine(ev.line);
+      if (ev.type === "action") { logAction(ev.action); if (ev.label) bury(ev.label); }
+      if (ev.type === "human") logAction(`Handed to a person (ticket ${ev.ticket}): ${ev.reason}`, "human");
+      if (ev.type === "end") bubble("end-" + Date.now(), "sys", "Rivive ended the call.");
+    });
+
+    room.on(RoomEvent.Disconnected, () => { setState("ended"); resetButton(); });
+
+    await room.connect(url, token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+    await room.startAudio();
+    setLine("telco");
+    btn.disabled = false; btn.textContent = "Hang up"; btn.classList.add("hang");
+    btn.onclick = hangup;
+    watchBtn.disabled = true;
+    $("hint").textContent = "Speak naturally. You can interrupt.";
+  } catch (e) {
+    console.error(e);
+    setState("idle"); $("status").textContent = "Couldn't connect: " + e.message;
+    resetButton();
+  }
+}
+
+async function hangup() { if (room) await room.disconnect(); }
+
+function resetButton() {
+  const btn = $("callBtn");
+  const watchBtn = $("watchBtn");
+  btn.disabled = false; btn.textContent = "Call again"; btn.classList.remove("hang");
+  btn.onclick = () => { segments = {}; start(); };
+  watchBtn.disabled = false;
+}
+
+$("callBtn").onclick = start;
+$("watchBtn").onclick = startWatchMode;
+</script>
+</body>
+</html>
