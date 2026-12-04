@@ -29,7 +29,7 @@ USER rivive
 RUN python rivive_agent.py download-files
 
 # Windows checkouts can turn start.sh into CRLF, which bash refuses to run.
-RUN sed -i 's/$//' start.sh
+RUN sed -i 's/\r$//' start.sh
 
 EXPOSE 8000
 CMD ["bash", "start.sh"]
