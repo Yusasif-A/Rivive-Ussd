@@ -1,0 +1,50 @@
+# Render Blueprint: New > Blueprint > pick this repo.
+# One Docker web service runs both the agent and the token server (start.sh).
+# Use a paid plan: a free web service sleeps when idle, and the agent with it,
+# so phone calls would go unanswered.
+services:
+  - type: web
+    name: rivive
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: AGENT_NAME
+        sync: false
+      - key: LIVEKIT_LLM_MODEL
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_STT_MODEL
+        sync: false
+      - key: ELEVENLABS_STT_SILENCE_SECS
+        sync: false
+      - key: ELEVENLABS_STT_LANGUAGE
+        sync: false
+      - key: ELEVENLABS_STT_KEYTERMS
+        sync: false
+      - key: ELEVENLABS_TTS_MODEL
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        sync: false
+      - key: RIVIVE_TELCO_NAME
+        sync: false
+      - key: RIVIVE_DISCO_NAME
+        sync: false
+      - key: RIVIVE_BANK_NAME
+        sync: false
+      - key: RIVIVE_DEMO_ISSUE
+        sync: false
+      - key: WATCH_ROOM_PREFIX
+        sync: false
+      - key: AGENT_IDLE_PROCESSES
+        value: "1"
+      - key: ALLOWED_ORIGINS
+        value: https://revive-ussd.web.app

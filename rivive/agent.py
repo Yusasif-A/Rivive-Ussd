@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import logging
 import re
 from dataclasses import dataclass, field
@@ -645,7 +646,12 @@ def prewarm(proc: JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load(min_silence_duration=0.4, activation_threshold=0.45)
 
 
-server = AgentServer(setup_fnc=prewarm)
+# Each idle process preloads the VAD model (~150 MB). The framework's production
+# default is 8, which does not fit a small container; AGENT_IDLE_PROCESSES sets it.
+server = AgentServer(
+    setup_fnc=prewarm,
+    num_idle_processes=int(os.getenv("AGENT_IDLE_PROCESSES") or 1),
+)
 
 
 @server.rtc_session(agent_name=settings.agent_name)

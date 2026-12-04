@@ -1,0 +1,26 @@
+# Secrets are injected at run time (env_file / the host's env vars). They must
+# never be copied into an image layer.
+.env
+.env.*
+!.env.example
+
+.git/
+.gitignore
+.github/
+.firebase/
+.firebaserc
+firebase.json
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Not needed to run: Node prototype, submission media, docs.
+node_modules/
+server/
+submission/
+*.mp4
+*.wav
+*.log

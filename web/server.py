@@ -51,6 +51,11 @@ def config_js():
     return Response('window.RIVIVE_API = "";', media_type="application/javascript")
 
 
+@app.get("/health")
+def health() -> dict:
+    return {"ok": True}
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(ROOT / "index.html")
