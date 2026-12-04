@@ -30,7 +30,7 @@ A companion web page, the **USSD graveyard**, can watch a live phone call. Each 
 - **Kiro** drove the build. Steering docs gave Kiro the Nigerian telecom and banking context and the Kiroween theme. Agent hooks ran checks on every saved file and before commits. New features were built **spec-first**: caller identity with the affected-line check, and the live "watch phone call" mode. Each one started as `requirements.md`, then `design.md`, then `tasks.md` in `.kiro/specs/`, before any code.
 - **LiveKit Agents** run the call. A real US phone number dispatches inbound calls to the agent over SIP, and the browser joins the same way. Each of the three lines is its own LiveKit agent with its own tools, and they hand off to each other mid-call while keeping the conversation.
 - **ElevenLabs** does both directions of speech: Scribe for speech-to-text on phone-quality audio, and a Nigerian-accented ElevenLabs voice for replies, which start in about half a second.
-- **Gemma** is the LLM that chooses which tool to call.
+- **LiveKit Inference** serves the LLM that chooses which tool to call (GPT-4.1 mini by default, set in `.env`), billed to the same LiveKit project.
 - **Python** for the agent and simulated telco, electricity and bank systems, each with a hard line between what the agent may do and what only a human may do. **FastAPI** serves the web page and LiveKit tokens.
 - Every model, voice and endpoint comes from `.env`. Nothing is hard-coded.
 

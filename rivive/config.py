@@ -42,10 +42,9 @@ class Settings:
     livekit_api_secret: str
     agent_name: str
 
-    # LLM (any OpenAI-compatible endpoint)
-    llm_base_url: str
+    # LLM, served by LiveKit Inference (billed to the LiveKit project,
+    # authenticated with the LiveKit key/secret above)
     llm_model: str
-    llm_api_key: str
 
     # ElevenLabs speech
     elevenlabs_api_key: str
@@ -73,9 +72,7 @@ def load() -> Settings:
         livekit_api_key=_get("LIVEKIT_API_KEY"),
         livekit_api_secret=_get("LIVEKIT_API_SECRET"),
         agent_name=_get("AGENT_NAME"),
-        llm_base_url=_get("LLM_ENDPOINT"),
-        llm_model=_get("LLM_MODEL"),
-        llm_api_key=_get("LLM_API_KEY"),
+        llm_model=_get("LIVEKIT_LLM_MODEL"),
         elevenlabs_api_key=_get("ELEVENLABS_API_KEY"),
         stt_model=_get("ELEVENLABS_STT_MODEL"),
         stt_language=_get("ELEVENLABS_STT_LANGUAGE", required=False),

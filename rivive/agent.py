@@ -6,7 +6,7 @@ LiveKit Agent with its own tools; the caller moves between them by just saying
 what they want, and the conversation carries across the hand-off.
 
 Speech is ElevenLabs on both sides (Scribe STT, ElevenLabs TTS), the LLM is any
-OpenAI-compatible endpoint, and every model, voice and endpoint is read from
+LiveKit Inference model, and every model, voice and endpoint is read from
 .env (see rivive/config.py).
 
 Run:
@@ -34,10 +34,11 @@ from livekit.agents import (
     cli,
     function_tool,
     get_job_context,
+    inference,
     room_io,
 )
 from livekit.agents.llm import ChatChunk, ChatContext
-from livekit.plugins import elevenlabs, openai, silero
+from livekit.plugins import elevenlabs, silero
 
 from . import config, prompts
 from .guard import ChannelFilter, mentions_forbidden_credential, sanitize_for_tts
@@ -203,8 +204,12 @@ class RiviveLine(Agent):
         """End the call once everything is done and they have said goodbye."""
         logger.info("Ending call. actions=%s", self.state.actions or ["none"])
         await announce({"type": "end"})
-        # Let the goodbye finish playing before the room goes away.
+        # Let anything already being said finish, then always close with a
+        # goodbye: some models call this tool without speaking first, and a
+        # call that just drops sounds like a fault.
         await ctx.wait_for_playout()
+        handle = self.session.say("Thank you for calling Rivive. Goodbye.", allow_interruptions=False)
+        await handle.wait_for_playout()
         try:
             job = get_job_context()
         except RuntimeError:
@@ -687,11 +692,7 @@ async def entrypoint(ctx: JobContext) -> None:
         vad=ctx.proc.userdata["vad"],
         allow_interruptions=True,
         min_interruption_duration=0.6,
-        llm=openai.LLM(
-            base_url=settings.llm_base_url,
-            model=settings.llm_model,
-            api_key=settings.llm_api_key,
-        ),
+        llm=inference.LLM(model=settings.llm_model),
         stt=elevenlabs.STT(
             api_key=settings.elevenlabs_api_key,
             model=settings.stt_model,

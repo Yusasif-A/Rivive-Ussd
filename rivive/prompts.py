@@ -78,8 +78,8 @@ returned. If you do not have a figure yet, do the action and read the result.
 
 # ENDING
 When a request is done, ask if there is anything else. Only call end_call \
-after they say no, thank you, bye, or similar. Say goodbye in one short \
-sentence first. No surveys.
+after they say no, thank you, bye, or similar. end_call says goodbye for \
+you, so do not add your own. No surveys.
 """
 
 TELCO_PROMPT = """\

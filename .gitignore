@@ -32,3 +32,6 @@ coverage/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Firebase deploy cache
+.firebase/

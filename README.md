@@ -42,7 +42,7 @@ those operations raise `PermissionDenied` when the agent calls them.
 
 ```
  Phone (SIP) ─┐                                   ┌─ ElevenLabs Scribe (STT)
-              ├─ LiveKit Cloud ── Rivive worker ──┼─ LLM (OpenAI-compatible)
+              ├─ LiveKit Cloud ── Rivive worker ──┼─ LLM (LiveKit Inference)
  Browser ─────┘                    │              └─ ElevenLabs TTS
                                    ├─ TelcoLine ┐
                                    ├─ ElectricityLine ├─ hand-offs share one call state
@@ -67,7 +67,7 @@ All endpoints, model names and voice IDs come from `.env`; none are in code.
 ## Run it
 
 Requires Python 3.11+, a LiveKit Cloud project, an ElevenLabs API key and an
-OpenAI-compatible LLM endpoint.
+LLM access through LiveKit Inference (`LIVEKIT_LLM_MODEL`).
 
 ```bash
 pip install -r requirements.txt

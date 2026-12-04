@@ -17,6 +17,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from livekit import api
 
@@ -32,6 +33,22 @@ def _env(key: str) -> str:
 
 
 app = FastAPI(title="Rivive")
+
+# The page may be hosted elsewhere (e.g. Firebase Hosting) and call this API
+# cross-origin. ALLOWED_ORIGINS is a comma-separated list in .env; "*" if unset.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/config.js")
+def config_js():
+    # Served locally so the page works the same way it does on Firebase.
+    from fastapi.responses import Response
+    return Response('window.RIVIVE_API = "";', media_type="application/javascript")
 
 
 @app.get("/")

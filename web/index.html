@@ -181,8 +181,11 @@
   <span>Built for Kiroween 2026 with Kiro · LiveKit · ElevenLabs</span>
 </footer>
 
+<script src="config.js"></script>
 <script>
 const { Room, RoomEvent, Track } = LivekitClient;
+// Where the token server lives. Empty = same origin (local: uvicorn serves this page).
+const API = (window.RIVIVE_API || "").replace(/\/$/, "");
 
 // The codes Rivive replaces. Stones start dim and rise when the agent does that job.
 const GRAVES = [
@@ -261,7 +264,7 @@ async function startWatchMode() {
   // Poll every 2 seconds until live call found
   while (callInfo === null && isWatchMode) {
     try {
-      const response = await fetch("/api/watch");
+      const response = await fetch(API + "/api/watch");
       
       if (response.ok) {
         callInfo = await response.json();
@@ -499,7 +502,7 @@ async function start() {
   setState("connecting");
   isWatchMode = false;
   try {
-    const res = await fetch("/api/token", { method: "POST" });
+    const res = await fetch(API + "/api/token", { method: "POST" });
     if (!res.ok) throw new Error("token server said " + res.status);
     const { url, token } = await res.json();
 

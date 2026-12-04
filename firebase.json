@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "public": "web",
+    "ignore": ["firebase.json", "**/.*", "**/__pycache__/**", "server.py"],
+    "headers": [{ "source": "config.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  }
+}
